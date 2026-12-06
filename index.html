@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Chromatica : RedOne</title>
+<style>
+html,body{margin:0;padding:0;height:100%;background:#08070d;overflow:hidden;overscroll-behavior:none;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Helvetica Neue',Helvetica,Arial,'Liberation Sans',sans-serif;touch-action:manipulation;}
+#stage{position:fixed;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:#08070d;overflow:hidden;}
+#bgimg{position:absolute;left:0;top:0;width:1280px;height:720px;object-fit:fill;user-select:none;-webkit-user-select:none;pointer-events:none;}
+#fx{position:absolute;left:0;top:0;width:1280px;height:720px;pointer-events:none;display:none;}
+#video{position:absolute;left:0;top:0;width:1280px;height:720px;object-fit:fill;display:none;pointer-events:none;background:#000;}
+#voile{position:absolute;left:0;top:0;width:1280px;height:720px;pointer-events:none;background:radial-gradient(ellipse at center, rgba(8,7,13,0) 52%, rgba(8,7,13,0.5) 100%);}
+#hud{position:absolute;left:25px;top:20px;font-size:22px;color:rgb(242,237,239);display:none;pointer-events:none;}
+#ui{position:absolute;left:0;top:0;width:1280px;height:720px;}
+.boite{position:absolute;background:rgba(12,10,18,0.88);border:2px solid #ffffff;border-radius:16px;padding:14px 24px;overflow:hidden;}
+.boite .nom{margin:0 0 12px 0;}
+.boite .texte{line-height:1.35;}
+.btn{position:absolute;display:flex;align-items:center;justify-content:center;background:rgb(38,24,35);border:2px solid #ffffff;border-radius:8px;color:rgb(242,237,239);cursor:pointer;user-select:none;-webkit-user-select:none;white-space:nowrap;padding:0 10px;touch-action:manipulation;}
+.btn:hover{background:rgb(105,35,48);}
+.zone{position:absolute;background:rgb(35,30,42);border:2px solid rgb(190,35,50);border-radius:8px;color:rgb(242,237,239);outline:none;padding:0 10px;font-family:inherit;}
+.zone:focus{border-color:rgb(240,75,85);}
+#fs{position:fixed;top:10px;right:10px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:rgba(12,10,18,0.75);border:1px solid rgba(242,237,239,0.4);border-radius:8px;cursor:pointer;z-index:999;}
+#fs svg{width:22px;height:22px;stroke:rgb(242,237,239);fill:none;stroke-width:2;}
+#fs:hover{background:rgba(105,35,48,0.9);}
+#hint{position:fixed;left:0;right:0;bottom:8px;text-align:center;color:rgba(242,237,239,0.6);font-size:13px;z-index:998;pointer-events:none;display:none;font-family:inherit;}
+@media (orientation:portrait){ #hint{display:block;} }
+/* Fonds de secours en dégradés (si pictures/ est absent et sans image intégrée) */
+#stage.secours-menu{background:
+  radial-gradient(ellipse at 18% 0%, rgba(65,125,220,0.28), transparent 42%),
+  radial-gradient(ellipse at 38% 0%, rgba(225,100,165,0.28), transparent 42%),
+  radial-gradient(ellipse at 58% 0%, rgba(85,180,125,0.24), transparent 42%),
+  radial-gradient(ellipse at 78% 0%, rgba(220,185,70,0.24), transparent 42%),
+  radial-gradient(ellipse at 50% 112%, rgba(190,35,50,0.5), transparent 55%),
+  linear-gradient(#0a0812, #170a10);}
+#stage.secours-casque{background:
+  radial-gradient(ellipse at 50% 45%, rgba(225,100,165,0.4), transparent 55%),
+  radial-gradient(ellipse at 62% 52%, rgba(65,125,220,0.3), transparent 50%),
+  linear-gradient(#0b0913, #120a16);}
+#stage.secours-tribus{background:
+  radial-gradient(ellipse at 12% 50%, rgba(65,125,220,0.4), transparent 38%),
+  radial-gradient(ellipse at 28% 50%, rgba(225,100,165,0.4), transparent 38%),
+  radial-gradient(ellipse at 44% 50%, rgba(85,180,125,0.35), transparent 38%),
+  radial-gradient(ellipse at 60% 50%, rgba(220,185,70,0.35), transparent 38%),
+  radial-gradient(ellipse at 76% 50%, rgba(145,140,150,0.3), transparent 38%),
+  radial-gradient(ellipse at 92% 50%, rgba(190,35,50,0.4), transparent 38%),
+  linear-gradient(#0a0812, #120a14);}
+#stage.secours-arrivee{background:
+  radial-gradient(ellipse at 30% 90%, rgba(190,35,50,0.4), transparent 50%),
+  radial-gradient(ellipse at 70% 20%, rgba(190,35,50,0.25), transparent 45%),
+  linear-gradient(#0b0a12, #150a10);}
+#stage.secours-ville{background:
+  radial-gradient(ellipse at 50% 85%, rgba(190,35,50,0.45), transparent 55%),
+  radial-gradient(ellipse at 15% 40%, rgba(240,75,85,0.25), transparent 40%),
+  linear-gradient(#0a0911, #140a10);}
+#stage.secours-enquete{background:
+  radial-gradient(ellipse at 22% 55%, rgba(225,100,165,0.4), transparent 45%),
+  radial-gradient(ellipse at 78% 55%, rgba(190,35,50,0.45), transparent 45%),
+  linear-gradient(#0b0a12, #130a10);}
+#stage.secours-labo{background:
+  repeating-linear-gradient(115deg, rgba(190,35,50,0.16) 0 3px, transparent 3px 46px),
+  radial-gradient(ellipse at 50% 90%, rgba(190,35,50,0.4), transparent 55%),
+  linear-gradient(#090a0e, #100a0e);}
+#stage.secours-sujet{background:
+  radial-gradient(ellipse at 50% 42%, rgba(225,100,165,0.3), transparent 40%),
+  radial-gradient(ellipse at 50% 42%, rgba(85,180,125,0.18), transparent 55%),
+  repeating-linear-gradient(90deg, rgba(190,35,50,0.14) 0 3px, transparent 3px 60px),
+  linear-gradient(#090a10, #0f0a10);}
+#stage.secours-bunker{background:
+  radial-gradient(ellipse at 50% 30%, rgba(190,35,50,0.5), transparent 45%),
+  radial-gradient(ellipse at 50% 30%, rgba(240,75,85,0.35), transparent 18%),
+  linear-gradient(#0a0a0d, #120a0c);}
+#stage.secours-quarantaine{background:
+  radial-gradient(ellipse at 50% 70%, rgba(225,100,165,0.4), transparent 52%),
+  radial-gradient(ellipse at 80% 30%, rgba(242,237,239,0.12), transparent 35%),
+  linear-gradient(#0b0a11, #140b10);}
+#stage.secours-core{background:
+  radial-gradient(ellipse at 50% 48%, rgba(240,75,85,0.45), transparent 42%),
+  radial-gradient(ellipse at 50% 48%, rgba(65,125,220,0.25), transparent 62%),
+  radial-gradient(ellipse at 50% 48%, rgba(225,100,165,0.18), transparent 75%),
+  linear-gradient(#08070d, #120a10);}
+#stage.secours-final{background:
+  radial-gradient(ellipse at 50% 42%, rgba(242,237,239,0.18), transparent 30%),
+  radial-gradient(ellipse at 50% 42%, rgba(65,125,220,0.28), transparent 55%),
+  radial-gradient(ellipse at 50% 42%, rgba(225,100,165,0.28), transparent 70%),
+  radial-gradient(ellipse at 50% 100%, rgba(190,35,50,0.4), transparent 55%),
+  linear-gradient(#08070d, #110a10);}
+
+</style>
+</head>
+<body>
+<div id="stage">
+  <img id="bgimg" alt="" draggable="false">
+  <canvas id="fx" width="1280" height="720"></canvas>
+  <video id="video" playsinline webkit-playsinline preload="auto"></video>
+  <div id="voile"></div>
+  <div id="hud"></div>
+  <div id="ui"></div>
+</div>
+<div id="fs" title="Plein écran"><svg viewBox="0 0 24 24"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/></svg></div>
+<div id="hint">Conseil : tourne ton téléphone en paysage pour mieux jouer</div>
+<script>
+'use strict';
+/* ============================================================
+   CHROMATICA : RedOne — conversion web de jeu.py + outils_jeu.py
+   Toutes les scènes, textes, couleurs et mécaniques sont
+   conservées à l'identique. Les fichiers pictures/ et audio/
+   d'origine sont chargés s'ils sont à côté de ce fichier HTML.
+   ============================================================ */
+
+const LARGEUR = 1280, HAUTEUR = 720;
+
+/* Couleurs exactes de jeu.py */
+const NOIR = 'rgb(8,7,13)';
+const BLANC = 'rgb(242,237,239)';
+const GRIS = 'rgb(145,140,150)';
+const ROUGE = 'rgb(190,35,50)';
+const ROUGE_CLAIR = 'rgb(240,75,85)';
+const BLEU = 'rgb(65,125,220)';
+const ROSE = 'rgb(225,100,165)';
+const VERT = 'rgb(85,180,125)';
+const JAUNE = 'rgb(220,185,70)';
+const FOND_BOITE = 'rgba(12,10,18,0.88)';   /* (12,10,18) alpha 225/255 */
+const BOUTON = 'rgb(38,24,35)';
+const BOUTON_SURVOL = 'rgb(105,35,48)';
+
+const FONT_PETITE = 22;   /* police_petite (27->27, 22->22 en px) */
+const FONT_TEXTE = 27;    /* police_texte */
+
+/* Fichiers d'origine (mêmes noms que dans jeu.py) */
+const FICHIERS_BG = {
+  menu: 'pictures/open_screen.png',
+  casque: 'pictures/headphones.jpg',
+  tribus: 'pictures/image_fond_choix_tribus.png',
+  arrivee: 'pictures/img_arrivee.png',
+  ville: 'pictures/img_ville.png',
+  enquete: 'pictures/img_enquete.png',
+  labo: 'pictures/img_labo.png',
+  sujet: 'pictures/img_sujet.png',
+  quarantaine: 'pictures/img_quarantaine.png',
+  bunker: 'pictures/img_bunker.png',
+  core: 'pictures/img_core.png',
+  final: 'pictures/img_final.png'
+};
+
+/* Fonds de secours intégrés (utilisés seulement si le fichier ci-dessus est introuvable) */
+const SECOURS_BG = {
+  menu: '',
+  casque: '',
+  tribus: '',
+  arrivee: '',
+  ville: '',
+  enquete: '',
+  labo: '',
+  sujet: '',
+  quarantaine: '',
+  bunker: '',
+  core: '',
+  final: ''
+};
+
+const FICHIERS_MUSIQUE = {
+  1: 'audio/donatella.mp3',
+  2: 'audio/instru_labo.mp3',
+  3: 'audio/monster.mp3',
+  4: 'audio/instru_core.mp3'
+};
+
+const FINS = { fin_liberte: true, fin_ordre: true, fin_harmonie: true };
+const DUREE_FIN_MS = 34000;
+
+const PRENOMS_PAR_TRIBU = {
+  "BLEUE": ["Enigma", "Aura", "Sine", "Venus", "Babylon"],
+  "ROSE": ["Alice", "Joanne", "Jo", "Angel", "Donatella"],
+  "VERTE": ["Candy", "Mary Jane", "Holland", "Dope", "Brooklyn"],
+  "JAUNE": ["Warhol", "Starstruck", "Chapel", "Versace", "Koons"],
+  "NOIRE": ["Alejandro", "Judas", "Mary", "Fernando", "Roberto"],
+  "ROUGE": ["Stefani", "Germanotta", "John", "Wayne", "Americano"]
+};
+
+/* ---------- État du jeu (identique à jeu.py) ---------- */
+let scene = "menu";
+let tribu = "", prenom = "", nom_jeu = "", genre = "";
+let energie = 0, score_gaga = 0;
+let su_remede = false, su_protocole = false, freq_ok = false;
+const freqs = { bleue: false, rose: false, verte: false, jaune: false, noire: false, rouge: false };
+let nom_parleur = "", message_parleur = "", fond_parleur = "ville", retour_scene = "menu";
+let chapitre_musique = 1, chapitre_actif = 1;
+let debut_fin = 0, finTimer = null, finAffichee = false, videoFinActive = false;
+
+/* ---------- Références DOM ---------- */
+const stage = document.getElementById('stage');
+const bgimg = document.getElementById('bgimg');
+const fxCanvas = document.getElementById('fx');
+const videoEl = document.getElementById('video');
+const hudEl = document.getElementById('hud');
+const ui = document.getElementById('ui');
+
+/* ---------- Mise à l'échelle (1280x720 -> écran, mobile inclus) ---------- */
+function ajuster() {
+  const vv = window.visualViewport;
+  const vw = vv ? vv.width : window.innerWidth;
+  const vh = vv ? vv.height : window.innerHeight;
+  const s = Math.min(vw / LARGEUR, vh / HAUTEUR);
+  const ox = Math.max(0, (vw - LARGEUR * s) / 2);
+  const oy = Math.max(0, (vh - HAUTEUR * s) / 2) + (vv ? (vv.offsetTop || 0) : 0);
+  stage.style.transform = 'translate(' + ox + 'px,' + oy + 'px) scale(' + s + ')';
+}
+window.addEventListener('resize', ajuster);
+window.addEventListener('orientationchange', ajuster);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', ajuster);
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+stage.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- Fond d'écran : fichier d'origine, puis image intégrée, puis dégradé ---------- */
+let fondActuel = null;
+const secoursUtilise = {};
+function setFond(cle) {
+  if (fondActuel === cle) return;
+  fondActuel = cle;
+  stage.className = '';
+  bgimg.style.display = 'block';
+  bgimg.onerror = function () {
+    if (SECOURS_BG[cle] && SECOURS_BG[cle].indexOf('data:') === 0 && !secoursUtilise[cle]) {
+      secoursUtilise[cle] = true;
+      bgimg.onerror = null;
+      bgimg.src = SECOURS_BG[cle];
+    } else {
+      /* aucun fichier et aucune image intégrée : dégradé de secours */
+      bgimg.style.display = 'none';
+      bgimg.onerror = null;
+      bgimg.removeAttribute('src');
+      stage.className = 'secours-' + cle;
+    }
+  };
+  bgimg.src = FICHIERS_BG[cle];
+}
+function fondNoir() {
+  if (fondActuel === '__noir__') return;
+  fondActuel = '__noir__';
+  stage.className = '';
+  bgimg.style.display = 'none';
+  bgimg.onerror = null;
+  bgimg.removeAttribute('src');
+}
+
+/* ---------- Audio : les VRAIS fichiers du dossier audio/ ---------- */
+let musique = null, audioDebloque = false;
+const sonsCache = {};
+
+function lancerMusique(chapitre) {
+  if (!audioDebloque) return;
+  try {
+    if (!musique) { musique = new Audio(); musique.loop = true; musique.preload = 'auto'; }
+    if (musique.src.indexOf(FICHIERS_MUSIQUE[chapitre]) === -1) {
+      musique.src = FICHIERS_MUSIQUE[chapitre];
+    }
+    const p = musique.play();
+    if (p && p.catch) p.catch(function () { /* lecture bloquée ou fichier absent */ });
+  } catch (e) { /* pas de son si fichier absent */ }
+}
+function arreterMusique() {
+  if (musique) { try { musique.pause(); } catch (e) {} }
+}
+function jouerSon(nom) {
+  try {
+    if (!sonsCache[nom]) sonsCache[nom] = new Audio(nom === 'clic' ? 'audio/clic.wav' : 'audio/alert.mp3');
+    const a = sonsCache[nom].cloneNode();
+    const p = a.play();
+    if (p && p.catch) p.catch(function () {});
+  } catch (e) {}
+}
+function jouerClic() { jouerSon('clic'); }
+function jouerAlerte() { jouerSon('alerte'); }
+
+/* Le navigateur n'autorise le son qu'après un geste : au premier appui,
+   la musique du chapitre courant démarre (équivalent du play(-1) de pygame). */
+document.addEventListener('pointerdown', function () {
+  if (audioDebloque) return;
+  audioDebloque = true;
+  lancerMusique(chapitre_actif);
+}, true);
+
+function chapitrePour(s) {
+  if (["menu", "casque", "intro_1", "intro_2", "intro_3", "tribus", "prenom", "identite", "genre", "accueil"].indexOf(s) !== -1) return 1;
+  if (["nuit_rouge", "ville", "vers_labo", "labo"].indexOf(s) !== -1) return 2;
+  if (["sujet", "vers_quarantaine", "quarantaine"].indexOf(s) !== -1) return 3;
+  if (["core", "gaga_ralliement", "final"].indexOf(s) !== -1) return 4;
+  return chapitre_actif;
+}
+function appliquerMusique() {
+  if (FINS[scene]) return; /* pygame coupe la musique pendant les fins */
+  const ch = chapitrePour(scene);
+  chapitre_musique = ch;
+  if (ch !== chapitre_actif) {
+    chapitre_actif = ch;
+    lancerMusique(ch);
+  }
+}
+
+/* ---------- Vidéos : les VRAIS fichiers du dossier pictures/ ---------- */
+function lancerVideo(fichier) {
+  try {
+    videoEl.style.display = 'block';
+    videoEl.onerror = function () { videoEl.style.display = 'none'; };
+    videoEl.src = fichier;
+    const p = videoEl.play();
+    if (p && p.catch) p.catch(function () { videoEl.style.display = 'none'; });
+  } catch (e) { videoEl.style.display = 'none'; }
+}
+function arreterVideo() {
+  try { videoEl.pause(); } catch (e) {}
+  videoEl.removeAttribute('src');
+  try { videoEl.load(); } catch (e) {}
+  videoEl.style.display = 'none';
+}
+videoEl.addEventListener('ended', function () { videoEl.style.display = 'none'; });
+
+/* ---------- Animations canvas de secours (si les vidéos sont absentes) ---------- */
+const ctxF = fxCanvas.getContext('2d');
+const COULEURS_TRIBUS = [BLEU, ROSE, VERT, JAUNE, GRIS, ROUGE_CLAIR];
+const particules = [];
+for (let i = 0; i < 46; i++) {
+  particules.push({ x: Math.random() * LARGEUR, y: Math.random() * HAUTEUR, v: 0.4 + Math.random() * 1.4, t: 2 + Math.random() * 3, k: i % 6 });
+}
+let fxMode = null, fxRaf = null;
+function fxStart(mode) { fxMode = mode; fxCanvas.style.display = 'block'; if (!fxRaf) fxRaf = requestAnimationFrame(boucleFX); }
+function fxStop() { fxMode = null; fxCanvas.style.display = 'none'; if (fxRaf) { cancelAnimationFrame(fxRaf); fxRaf = null; } }
+function boucleFX() {
+  if (!fxMode) { fxRaf = null; return; }
+  const t = performance.now();
+  if (fxMode === 'intro') dessinerIntro(t); else dessinerFin(t);
+  fxRaf = requestAnimationFrame(boucleFX);
+}
+function dessinerParticules(ctx) {
+  for (const p of particules) {
+    p.y -= p.v;
+    if (p.y < -6) { p.y = HAUTEUR + 6; p.x = Math.random() * LARGEUR; }
+    ctx.globalAlpha = 0.45;
+    ctx.fillStyle = COULEURS_TRIBUS[p.k];
+    ctx.fillRect(p.x, p.y, p.t, p.t);
+  }
+  ctx.globalAlpha = 1;
+}
+function dessinerIntro(t) {
+  const g = ctxF.createLinearGradient(0, 0, 0, HAUTEUR);
+  g.addColorStop(0, '#0a0812'); g.addColorStop(1, '#1a0b12');
+  ctxF.fillStyle = g; ctxF.fillRect(0, 0, LARGEUR, HAUTEUR);
+  ctxF.lineWidth = 3;
+  for (let k = 0; k < 6; k++) {
+    ctxF.strokeStyle = COULEURS_TRIBUS[k];
+    ctxF.globalAlpha = 0.55;
+    ctxF.beginPath();
+    for (let x = 0; x <= LARGEUR; x += 16) {
+      const y = 380 + Math.sin(x * 0.006 + t * 0.0011 + k * 1.05) * 150 + (k - 2.5) * 30;
+      if (x === 0) ctxF.moveTo(x, y); else ctxF.lineTo(x, y);
+    }
+    ctxF.stroke();
+  }
+  ctxF.globalAlpha = 1;
+  if (Math.random() < 0.35) {
+    ctxF.fillStyle = 'rgba(240,75,85,0.28)';
+    for (let i = 0; i < 3; i++) {
+      ctxF.fillRect(Math.random() * LARGEUR, Math.random() * HAUTEUR, 80 + Math.random() * 400, 3 + Math.random() * 12);
+    }
+  }
+  const r = 90 + 15 * Math.sin(t / 500);
+  const rg = ctxF.createRadialGradient(640, 360, 0, 640, 360, r);
+  rg.addColorStop(0, 'rgba(190,35,50,0.35)'); rg.addColorStop(1, 'rgba(190,35,50,0)');
+  ctxF.fillStyle = rg; ctxF.fillRect(0, 0, LARGEUR, HAUTEUR);
+  dessinerParticules(ctxF);
+}
+function dessinerFin(t) {
+  ctxF.fillStyle = '#050408'; ctxF.fillRect(0, 0, LARGEUR, HAUTEUR);
+  for (let k = 0; k < 6; k++) {
+    const a = t * 0.00022 + k * Math.PI / 3 + Math.sin(t * 0.0004 + k) * 0.1;
+    ctxF.save();
+    ctxF.translate(640, 340); ctxF.rotate(a);
+    ctxF.fillStyle = COULEURS_TRIBUS[k]; ctxF.globalAlpha = 0.16;
+    ctxF.beginPath(); ctxF.moveTo(0, 0); ctxF.lineTo(1100, -60); ctxF.lineTo(1100, 60); ctxF.closePath(); ctxF.fill();
+    ctxF.restore();
+  }
+  ctxF.globalAlpha = 0.85;
+  const rr = 150 + 18 * Math.sin(t / 450);
+  const rg = ctxF.createRadialGradient(640, 340, 10, 640, 340, rr);
+  for (let k = 0; k < 6; k++) rg.addColorStop(k / 6, COULEURS_TRIBUS[k]);
+  rg.addColorStop(1, '#050408');
+  ctxF.fillStyle = rg;
+  ctxF.beginPath(); ctxF.arc(640, 340, rr, 0, Math.PI * 2); ctxF.fill();
+  ctxF.globalAlpha = 0.5; ctxF.lineWidth = 4;
+  for (let k = 0; k < 6; k++) {
+    ctxF.strokeStyle = COULEURS_TRIBUS[k];
+    ctxF.beginPath(); ctxF.arc(640, 340, 180 + k * 16, t * 0.001 * (k % 2 ? 1 : -1) + k, t * 0.001 * (k % 2 ? 1 : -1) + k + 4.2); ctxF.stroke();
+  }
+  ctxF.globalAlpha = 0.85;
+  const nb = 30, wBarre = LARGEUR / nb;
+  for (let i = 0; i < nb; i++) {
+    const h = 30 + 140 * Math.abs(Math.sin(t * 0.004 + i * 0.55)) * (0.55 + 0.45 * Math.sin(t * 0.0011 + i * 1.7));
+    ctxF.fillStyle = COULEURS_TRIBUS[i % 6];
+    ctxF.fillRect(i * wBarre, HAUTEUR - h, wBarre - 6, h);
+  }
+  ctxF.globalAlpha = 1;
+  dessinerParticules(ctxF);
+}
+
+/* ---------- Équivalents web des fonctions de outils_jeu.py ---------- */
+function el(tag, classe) {
+  const d = document.createElement(tag);
+  if (classe) d.className = classe;
+  return d;
+}
+function viderUI() { ui.innerHTML = ''; }
+
+/* dessiner_boite_dialogue (vitesse=0 : texte complet, comme dans jeu.py) */
+function boite(nom, texte, x, y, l, h, tour, fs) {
+  const b = el('div', 'boite');
+  b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.width = l + 'px'; b.style.height = h + 'px';
+  b.style.borderColor = tour;
+  const n = el('div', 'nom');
+  n.textContent = nom; n.style.color = tour; n.style.fontSize = fs + 'px';
+  const t = el('div', 'texte');
+  t.textContent = texte; t.style.color = BLANC; t.style.fontSize = fs + 'px';
+  b.appendChild(n); b.appendChild(t);
+  ui.appendChild(b);
+}
+
+/* dessiner_bouton (survol = BOUTON_SURVOL, comme pygame) */
+function bouton(label, x, y, w, h, tour, fs, action) {
+  const b = el('div', 'btn');
+  b.style.left = x + 'px'; b.style.top = y + 'px';
+  b.style.minWidth = w + 'px'; b.style.minHeight = h + 'px';
+  b.style.borderColor = tour; b.style.fontSize = fs + 'px';
+  b.textContent = label;
+  b.addEventListener('pointerdown', function (ev) {
+    if (ev.button !== undefined && ev.button !== 0) return;
+    ev.stopPropagation();
+    action();
+  });
+  ui.appendChild(b);
+  return b;
+}
+
+/* input_text (Entrée pour valider, longueur max 16) */
+function champ(x, y, w, h, longueurMax, onValider) {
+  const i = document.createElement('input');
+  i.type = 'text';
+  i.className = 'zone';
+  i.style.left = x + 'px'; i.style.top = y + 'px'; i.style.width = w + 'px'; i.style.height = h + 'px';
+  i.style.fontSize = FONT_TEXTE + 'px';
+  i.maxLength = longueurMax;
+  i.autocomplete = 'off'; i.spellcheck = false;
+  i.addEventListener('keydown', function (e) { if (e.key === 'Enter') onValider(i.value); });
+  i.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  ui.appendChild(i);
+  try { i.focus({ preventScroll: true }); } catch (e) {}
+  return i;
+}
+
+/* afficher_hud : "Énergie : X" */
+function majHud(visible) {
+  if (visible) {
+    hudEl.style.display = 'block';
+    hudEl.textContent = 'Énergie : ' + energie;
+  } else {
+    hudEl.style.display = 'none';
+  }
+}
+
+/* ---------- Changements de scène ---------- */
+function aller(s) { scene = s; renderScene(); }
+
+function resetPartie() {
+  tribu = ""; prenom = ""; nom_jeu = ""; genre = "";
+  energie = 0; score_gaga = 0;
+  su_remede = false; su_protocole = false; freq_ok = false;
+  freqs.bleue = false; freqs.rose = false; freqs.verte = false; freqs.jaune = false; freqs.noire = false; freqs.rouge = false;
+  chapitre_musique = 1;
+}
+
+function lancerDialogue(nom, message, fond, retour) {
+  nom_parleur = nom; message_parleur = message;
+  fond_parleur = fond; retour_scene = retour;
+  aller('dialogue');
+}
+
+function lancerFin(nomFin) {
+  arreterMusique();
+  chapitre_actif = 3;
+  scene = nomFin;
+  debut_fin = performance.now();
+  videoFinActive = true;
+  finAffichee = false;
+  lancerVideo('pictures/gaga_final_sdr.mp4');
+  renderScene();
+  if (finTimer) clearTimeout(finTimer);
+  finTimer = setTimeout(afficherPanneauFin, DUREE_FIN_MS);
+}
+function afficherPanneauFin() { finAffichee = true; renderScene(); }
+
+function boutonPleinEcran() {
+  const fs = document.getElementById('fs');
+  fs.addEventListener('pointerdown', function (e) {
+    e.stopPropagation();
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen().catch(function () {});
+    } catch (err) {}
+  });
+  try { if (!document.fullscreenEnabled) fs.style.display = 'none'; } catch (e) {}
+}
+
+/* ============================================================
+   Scènes — transcriptions exactes de jeu.py
+   ============================================================ */
+
+const FONDS_DIALOGUE = {
+  menu: 'menu', casque: 'casque', accueil: 'arrivee', ville: 'enquete',
+  labo: 'labo', sujet: 'sujet', quarantaine: 'quarantaine',
+  core: 'core', final: 'final'
+};
+
+const INTROS = {
+  intro_1: {
+    titre: "CHROMATICA — L'ÎLE DES SIX TRIBUS",
+    texte: "Chromatica est une île peuplée de six tribus. Leur énergie provient du Chromatic Core, un système qui transforme leurs émotions et leur musique en une énergie commune. Tant que les six tribus restent unies, l'île fonctionne en harmonie.",
+    label: "CONTINUER", x: 890, l: 300, suite: "intro_2"
+  },
+  intro_2: {
+    titre: "L'INTRUSION RedOne",
+    texte: "Mais une anomalie baptisée RedOne a infecté le Chromatic Core. Elle perturbe les fréquences des tribus, provoque des crises et transforme les habitants. Si personne n'intervient, le Core risque de s'effondrer.",
+    label: "CONTINUER", x: 890, l: 300, suite: "intro_3"
+  },
+  intro_3: {
+    titre: "LA RÉSISTANCE EN MARCHE",
+    texte: "Lady Gaga, à la tête de la Pink Tribe, organise la résistance. Une solution est recherchée pour comprendre RedOne et sauver le Core. L'aventure commence ici : chaque choix influencera le sort de Chromatica.",
+    label: "CHOISIR MA TRIBU", x: 820, l: 360, suite: "tribus"
+  }
+};
+
+const FINS_DATA = {
+  fin_liberte: {
+    titre: "FIN — LA LIBERTÉ (LE PRIX DU CHOC)",
+    texte: "Détruire RedOne par la force élimine le virus, mais l'explosion fissure le Chromatic Core. Les six tribus sont libres, pourtant Chromatica a perdu une partie de son énergie. La victoire a un prix."
+  },
+  fin_ordre: {
+    titre: "FIN — L'ORDRE (LA PAIX SOUS TENSION)",
+    texte: "Conserver RedOne sous surveillance permet au Commandant de reprendre le contrôle de l'île et aux habitants de retrouver un semblant de calme. Mais le virus reste présent dans le Core : la menace n'a pas disparu."
+  },
+  fin_harmonie: {
+    titre: "FIN — L'HARMONIE (LA RENAISSANCE)",
+    texte: "Grâce au protocole d'harmonie et aux six fréquences synchronisées, RedOne est neutralisé. Le Chromatic Core retrouve son équilibre. Lady Gaga et les tribus reconstruisent Chromatica ensemble : l'île peut enfin renaître."
+  }
+};
+
+const BOUTONS_TRIBUS = [
+  ["BLEUE", 200, 240, BLEU],
+  ["ROSE", 650, 240, ROSE],
+  ["VERTE", 200, 350, VERT],
+  ["JAUNE", 650, 350, JAUNE],
+  ["NOIRE", 200, 460, GRIS],
+  ["ROUGE", 650, 460, ROUGE]
+];
+
+const BOUTONS_FREQ = [
+  ["bleue", 200, 230, BLEU],
+  ["rose", 700, 230, ROSE],
+  ["verte", 200, 310, VERT],
+  ["jaune", 700, 310, JAUNE],
+  ["noire", 200, 390, GRIS],
+  ["rouge", 700, 390, ROUGE_CLAIR]
+];
+
+/* ---------- Rendu de chaque scène ---------- */
+const SCENES = {
+
+  menu: function () {
+    setFond('menu');
+    boite("CHROMATICA : RedOne", "THE VIRUS IS ALREADY INSIDE.", 0, 450, 1280, 270, ROUGE_CLAIR, FONT_TEXTE);
+    bouton("NOUVELLE AVENTURE", 450, 610, 380, 65, ROUGE_CLAIR, FONT_PETITE, function () {
+      jouerClic();
+      resetPartie();
+      aller('casque');
+    });
+  },
+
+  casque: function () {
+    setFond('casque');
+    boite("EXPÉRIENCE SONORE RECOMMANDÉE",
+      "Ce jeu est vivement recommandé avec des écouteurs ou un casque pour ressentir pleinement les fréquences, la musique et l'ambiance de Chromatica.",
+      100, 400, 1080, 230, ROSE, FONT_PETITE);
+    bouton("COMMENCER L'INTRO", 820, 580, 320, 55, ROUGE_CLAIR, FONT_PETITE, function () {
+      jouerClic();
+      lancerVideo('pictures/intro_chromatica.mp4');
+      aller('intro_1');
+    });
+  },
+
+  intro_1: function () { rendreIntro('intro_1'); },
+  intro_2: function () { rendreIntro('intro_2'); },
+  intro_3: function () { rendreIntro('intro_3'); },
+
+  tribus: function () {
+    setFond('tribus');
+    boite("CHOISIS TON ORIGINE",
+      "Les six tribus possèdent chacune leur propre identité et leur propre vision de Chromatica. Choisis celle à laquelle tu appartiens.",
+      130, 90, 1020, 560, ROUGE_CLAIR, FONT_PETITE);
+    for (const [nomT, bx, by, colT] of BOUTONS_TRIBUS) {
+      bouton(nomT, bx, by, 400, 70, colT, FONT_TEXTE, function () {
+        jouerClic();
+        tribu = nomT;
+        aller('prenom');
+      });
+    }
+  },
+
+  prenom: function () {
+    setFond('arrivee');
+    boite("INSCRIPTION",
+      "Tribu choisie : " + tribu + ". Entre ton prénom d'origine puis appuie sur ENTRÉE pour enregistrer ton identité sur Chromatica.",
+      200, 150, 880, 420, ROUGE_CLAIR, FONT_TEXTE);
+    const input = champ(255, 370, 700, 65, 16, validerPrenom);
+    bouton("VALIDER", 455, 460, 370, 60, ROUGE, FONT_PETITE, function () { validerPrenom(input.value); });
+  },
+
+  identite: function () {
+    setFond('arrivee');
+    boite("IDENTITÉ ENREGISTRÉE",
+      "Bienvenue sur Chromatica, " + prenom + ". Ton identité est désormais " + nom_jeu + ", au sein de la tribu " + tribu + ". Mais quelque chose ne tourne plus rond sur l'île...",
+      130, 410, 1020, 240, ROUGE_CLAIR, FONT_TEXTE);
+    bouton("DÉCOUVRIR L'ÎLE", 850, 585, 280, 55, ROUGE, FONT_PETITE, function () {
+      jouerClic();
+      aller('genre');
+    });
+  },
+
+  genre: function () {
+    setFond('arrivee');
+    if (genre === "") {
+      boite("CHOIX DU GENRE", nom_jeu + ", quel est ton genre ?", 200, 150, 880, 420, ROUGE_CLAIR, FONT_TEXTE);
+      const input = champ(255, 370, 700, 65, 16, validerGenre);
+      bouton("VALIDER", 455, 460, 370, 60, ROUGE, FONT_PETITE, function () { validerGenre(input.value); });
+    } else {
+      boite("GENRE ENREGISTRÉ",
+        "Noté. Mais oublie ce mot sur Chromatica : ici, l'identité est fluide, changeante, libre de toute case.",
+        130, 410, 1020, 240, ROUGE_CLAIR, FONT_TEXTE);
+      bouton("CONTINUER", 850, 585, 280, 55, ROUGE, FONT_PETITE, function () {
+        jouerClic();
+        aller('accueil');
+      });
+    }
+  },
+
+  accueil: function () {
+    setFond('arrivee');
+    boite("ARRIVÉE — " + nom_jeu + " (" + tribu + ")",
+      "L'arrivée se fait dans le secteur résidentiel. Les lampadaires clignotent et une sirène retentit. Les habitants commencent à paniquer. Lady Gaga attend sur place, à la tête de la Pink Tribe et de la résistance.",
+      100, 400, 1080, 250, ROUGE, FONT_PETITE);
+    bouton("RENCONTRER LADY GAGA", 810, 590, 330, 55, ROSE, FONT_PETITE, function () {
+      jouerAlerte();
+      lancerDialogue("Lady Gaga (Pink Tribe)",
+        "Bienvenue ici, " + nom_jeu + ". RedOne a infecté notre Chromatic Core. Le virus se propage par le canal rouge, mais la méthode pour le neutraliser reste inconnue. Les réponses se trouvent probablement dans l'ancien laboratoire : il faut s'y rendre pour découvrir comment sauver l'île.",
+        "accueil", "nuit_rouge");
+    });
+  },
+
+  dialogue: function () {
+    setFond(FONDS_DIALOGUE[fond_parleur] || 'ville');
+    boite(nom_parleur, message_parleur, 80, 390, 1120, 250, ROUGE_CLAIR, FONT_PETITE);
+    bouton("CONTINUER", 930, 655, 250, 50, ROUGE, FONT_PETITE, function () {
+      jouerClic();
+      aller(retour_scene);
+    });
+  },
+
+  nuit_rouge: function () {
+    setFond('ville');
+    boite("LA NUIT ROUGE — 11:59 PM",
+      "La situation empire. Le Commandant a installé des barrages dans toute la ville et interdit les rassemblements pour éviter une nouvelle contamination. Lady Gaga, à l'inverse, refuse de couper la musique : les fréquences des tribus pourraient être la clé pour sauver le Core. Il faut maintenant choisir un camp.",
+      100, 380, 1080, 250, ROUGE_CLAIR, FONT_PETITE);
+    bouton("ENTRER EN VILLE", 850, 585, 290, 55, ROUGE, FONT_PETITE, function () {
+      jouerClic();
+      aller('ville');
+    });
+  },
+
+  ville: function () {
+    setFond('enquete');
+    majHud(true);
+    boite("SECTEUR CENTRAL — DEUX APPROCHES",
+      "Lady Gaga veut maintenir les fréquences musicales pour empêcher RedOne de prendre le contrôle du Core. Le Commandant préfère isoler les habitants et fermer les accès pour limiter la propagation. Les deux camps ont besoin de renfort. Quel camp soutenir ?",
+      100, 180, 1080, 360, ROUGE, FONT_PETITE);
+    bouton("Rejoindre Lady Gaga et la Pink Tribe", 140, 340, 460, 60, ROSE, FONT_PETITE, function () {
+      jouerClic();
+      score_gaga += 2;
+      energie += 2;
+      lancerDialogue("Lady Gaga",
+        "Merci pour ce soutien. Garder les fréquences actives est essentiel pour empêcher RedOne de dominer tous les canaux. Des informations doivent être récupérées dans le laboratoire. Cette énergie aidera à atteindre le Core.",
+        "ville", "vers_labo");
+    });
+    bouton("Appuyer le barrage du Commandant", 680, 340, 460, 60, ROUGE, FONT_PETITE, function () {
+      jouerClic();
+      score_gaga -= 1;
+      energie += 1;
+      lancerDialogue("Commandant",
+        "C'est une décision cohérente. La priorité est de contenir l'infection, pas de jouer avec les fréquences. L'origine de l'anomalie a été localisée sous la ville, dans l'ancien laboratoire. Il faut aller vérifier ce qui s'y passe sans prendre de risque inutile.",
+        "ville", "vers_labo");
+    });
+  },
+
+  vers_labo: function () {
+    setFond('ville');
+    majHud(true);
+    boite("LES SOUTERRAINS",
+      "Le secteur central est laissé derrière soi pour descendre sous la ville. Des câbles rouges traversent les murs et semblent mener vers un ancien laboratoire. C'est probablement là que RedOne a été développé. Il faut découvrir ce qui s'y est passé.",
+      100, 390, 1080, 240, ROUGE, FONT_PETITE);
+    bouton("DESCENDRE AU LABO", 800, 585, 340, 55, ROUGE, FONT_PETITE, function () {
+      jouerClic();
+      aller('labo');
+    });
+  },
+
+  labo: function () {
+    setFond('labo');
+    majHud(true);
+    boite("LABORATOIRE RedOne",
+      "Deux zones clés se présentent. Sur le terminal se trouvent les anciens journaux du programme RedOne, susceptibles d'expliquer l'origine de l'infection. Plus loin, une salle de confinement abrite le Sujet B-01, le seul spécimen qui semble avoir résisté à l'onde.",
+      100, 180, 1080, 360, ROUGE, FONT_PETITE);
+    bouton("Analyser le journal RedOne (+Énergie)", 140, 340, 460, 60, ROUGE, FONT_PETITE, function () {
+      jouerClic();
+      energie += 2;
+      lancerDialogue("Journal de RedOne",
+        "Les fichiers révèlent que RedOne était à l'origine un programme destiné à contrôler les anomalies du Chromatic Core. Alimenté par des fréquences dissonantes, il a fini par se retourner contre le système. De l'énergie est également récupérée sur le terminal. Il faut maintenant trouver un moyen de l'arrêter.",
+        "labo", "sujet");
+    });
+    bouton("Foncer directement vers Sujet B-01", 680, 340, 460, 60, ROUGE_CLAIR, FONT_PETITE, function () {
+      jouerClic();
+      lancerDialogue("Couloir souterrain",
+        "Aucune seconde n'est perdue sur le terminal. Le couloir est traversé en direction de la salle de confinement. Si le Sujet B-01 a réellement résisté à RedOne, il pourrait détenir la clé de cette crise.",
+        "labo", "sujet");
+    });
+  },
+
+  sujet: function () {
+    setFond('sujet');
+    majHud(true);
+    boite("SALLE DE CONFINEMENT — SUJET B-01",
+      "Derrière la vitre se trouve le Sujet B-01. Contrairement aux autres spécimens, il n'a pas été affecté par RedOne. La cause reste inconnue, mais cette résistance pourrait aider à comprendre comment neutraliser le virus. Le canal crypté avec Lady Gaga est toujours actif.",
+      100, 180, 1080, 360, ROUGE, FONT_PETITE);
+    bouton("Parler à Lady Gaga sur le canal (+Énergie)", 140, 340, 460, 60, ROSE, FONT_PETITE, function () {
+      jouerAlerte();
+      score_gaga += 1;
+      energie += 1;
+      lancerDialogue("Lady Gaga",
+        "C'est une découverte majeure ! Si le Sujet B-01 résiste à RedOne, c'est peut-être parce que ses fréquences ne sont pas désynchronisées. Cette donnée doit être préservée. Direction la quarantaine : des équipes y ont laissé des instructions pour réaccorder les six tribus.",
+        "sujet", "vers_quarantaine");
+    });
+    bouton("Couper le canal et filer en quarantaine", 680, 340, 460, 60, ROUGE, FONT_PETITE, function () {
+      jouerClic();
+      lancerDialogue("Canal coupé",
+        "Utiliser la radio paraît trop risqué. La salle est quittée en direction de la quarantaine. Il faut avancer avant que RedOne ne gagne davantage de terrain.",
+        "sujet", "vers_quarantaine");
+    });
+  },
+
+  vers_quarantaine: function () {
+    setFond('bunker');
+    majHud(true);
+    boite("ALERTE DE CONTAMINATION — 03:00 AM",
+      "Une nouvelle vague de RedOne vient de frapper l'île. Plusieurs habitants sont désormais enfermés dans la zone de quarantaine. Les équipes de la Pink Tribe y ont installé un poste de secours. Rejoindre cette zone permettra peut-être d'obtenir les dernières informations nécessaires pour sauver le Core.",
+      100, 390, 1080, 240, ROUGE, FONT_PETITE);
+    bouton("ENTRER EN QUARANTAINE", 790, 585, 350, 55, ROUGE, FONT_PETITE, function () {
+      jouerAlerte();
+      aller('quarantaine');
+    });
+  },
+
+  quarantaine: function () {
+    setFond('quarantaine');
+    majHud(true);
+    boite("ZONE DE QUARANTAINE",
+      "Une personne repose près du poste médical. À proximité se trouve une note laissée par les équipes de Lady Gaga. Elle décrit une méthode pour réaccorder les six fréquences du Chromatic Core : une piste sérieuse pour arrêter RedOne sans détruire le système.",
+      100, 180, 1080, 360, ROUGE, FONT_PETITE);
+    bouton("Récupérer le remède de la Pink Tribe", 140, 340, 460, 60, ROSE, FONT_PETITE, function () {
+      jouerClic();
+      su_remede = true;
+      score_gaga += 1;
+      energie += 1;
+      lancerDialogue("Note de la Pink Tribe",
+        "Les instructions sont claires : les six tribus doivent retrouver leurs fréquences d'origine. En les synchronisant, elles pourront neutraliser RedOne sans détruire le Chromatic Core. De l'énergie est également récupérée. Une piste concrète pour sauver Chromatica est désormais disponible.",
+        "quarantaine", "core");
+    });
+    bouton("Forcer le passage vers le Core", 680, 340, 460, 60, ROUGE, FONT_PETITE, function () {
+      jouerClic();
+      lancerDialogue("Passage forcé",
+        "Aucun détour n'est fait par la zone de quarantaine. Le temps presse et RedOne continue de se propager. Cap direct vers le Chromatic Core pour tenter d'arrêter l'infection à sa source.",
+        "quarantaine", "core");
+    });
+  },
+
+  core: function () {
+    setFond('core');
+    majHud(true);
+    boite("CHROMATIC CORE",
+      "Le cœur de l'île est enfin atteint. Le Chromatic Core est gravement endommagé : RedOne domine le canal rouge et perturbe les cinq autres fréquences. Il faut agir : charger le protocole d'harmonie pour tenter de réaccorder le système, ou surcharger le canal principal pour préparer une intervention plus brutale.",
+      100, 180, 1080, 360, ROUGE, FONT_PETITE);
+    bouton("Charger le protocole d'harmonie", 140, 340, 460, 60, BLEU, FONT_PETITE, function () {
+      jouerClic();
+      su_protocole = true;
+      energie += 1;
+      lancerDialogue("Console du Core",
+        "Le protocole d'harmonie est chargé. Il permettra de réaligner les six fréquences au moment de la synchronisation finale. Il faudra toutefois suffisamment d'énergie pour neutraliser RedOne. Le système est prêt.",
+        "core", "gaga_ralliement");
+    });
+    bouton("Surcharger le canal principal", 680, 340, 460, 60, ROUGE, FONT_PETITE, function () {
+      jouerClic();
+      energie += 1;
+      lancerDialogue("Surcharge du Core",
+        "La puissance du canal principal est augmentée. Ce surplus d'énergie pourra servir lors de l'affrontement final, mais le Core devient instable. Le temps presse.",
+        "core", "gaga_ralliement");
+    });
+  },
+
+  gaga_ralliement: function () {
+    setFond('core');
+    majHud(true);
+    boite("LADY GAGA — FACE AU CORE",
+      "« C'est ici que tout va se jouer, " + nom_jeu + ". Le fonctionnement de RedOne est désormais compris. Maintenant, il faut synchroniser les six fréquences. Selon la méthode choisie, l'île pourra être sauvée... ou condamnée. »",
+      100, 380, 1080, 250, ROSE, FONT_PETITE);
+    bouton("REJOINDRE LADY GAGA", 830, 590, 310, 55, ROSE, FONT_PETITE, function () {
+      jouerClic();
+      score_gaga += 1;
+      aller('final');
+    });
+  },
+
+  final: function () {
+    setFond('final');
+    majHud(true);
+    if (!freq_ok) {
+      const nb_ok = (freqs.bleue ? 1 : 0) + (freqs.rose ? 1 : 0) + (freqs.verte ? 1 : 0) + (freqs.jaune ? 1 : 0) + (freqs.noire ? 1 : 0) + (freqs.rouge ? 1 : 0);
+      boite("SYNCHRONISATION DES 6 FRÉQUENCES (" + nb_ok + "/6)",
+        "Clique sur les 6 fréquences des tribus pour synchroniser le Chromatic Core.",
+        100, 120, 1080, 430, ROUGE_CLAIR, FONT_PETITE);
+      for (const [cle, bx, by, colT] of BOUTONS_FREQ) {
+        const nomMaj = cle.toUpperCase();
+        bouton(freqs[cle] ? nomMaj + " [OK]" : nomMaj, bx, by, 380, 60, colT, FONT_PETITE, function () {
+          jouerClic();
+          freqs[cle] = true;
+          const nb = (freqs.bleue ? 1 : 0) + (freqs.rose ? 1 : 0) + (freqs.verte ? 1 : 0) + (freqs.jaune ? 1 : 0) + (freqs.noire ? 1 : 0) + (freqs.rouge ? 1 : 0);
+          if (nb === 6) {
+            freq_ok = true;
+            energie += 1;
+            lancerDialogue("Lady Gaga et le réseau des tribus",
+              "Les six fréquences sont enfin synchronisées ! Trois options s'offrent désormais : DÉTRUIRE RedOne par la force, au risque de fissurer le Core ; CONSERVER RedOne sous contrôle, en laissant la menace active ; ou NEUTRALISER RedOne grâce au protocole ou au remède avec suffisamment d'énergie pour sauver durablement le Core.",
+              "final", "final");
+          } else {
+            renderScene();
+          }
+        });
+      }
+    } else {
+      boite("LE SORT DE CHROMATICA",
+        "Les six fréquences sont synchronisées. Le moment est venu de décider de l'avenir de Chromatica. Quelle solution retenir ?",
+        130, 150, 1020, 440, ROUGE_CLAIR, FONT_PETITE);
+      bouton("DÉTRUIRE RedOne (Core fissuré)", 240, 250, 800, 60, ROUGE, FONT_PETITE, function () {
+        jouerClic();
+        lancerFin('fin_liberte');
+      });
+      bouton("CONSERVER RedOne (Menace active)", 240, 330, 800, 60, ROUGE, FONT_PETITE, function () {
+        jouerClic();
+        lancerFin('fin_ordre');
+      });
+      bouton("NEUTRALISER LE VIRUS (Harmonie)", 240, 410, 800, 60, ROUGE, FONT_PETITE, function () {
+        if (energie >= 5 && (su_remede || su_protocole)) {
+          jouerClic();
+          lancerFin('fin_harmonie');
+        } else {
+          jouerAlerte();
+          lancerDialogue("Système RedOne",
+            "PROCÉDURE IMPOSSIBLE. Le système ne possède pas assez de ressources pour neutraliser le virus. Il faut au minimum 5 points d'énergie et avoir récupéré les instructions de la Pink Tribe ou chargé le protocole d'harmonie. Poursuivre l'exploration avant de retenter l'opération.",
+            "final", "final");
+        }
+      });
+    }
+  },
+
+  fin_liberte: function () { rendreFin('fin_liberte'); },
+  fin_ordre: function () { rendreFin('fin_ordre'); },
+  fin_harmonie: function () { rendreFin('fin_harmonie'); }
+};
+
+/* ---------- Aides de rendu ---------- */
+function rendreIntro(cle) {
+  fondNoir();
+  const d = INTROS[cle];
+  boite(d.titre, d.texte, 100, 380, 1080, 250, ROUGE, FONT_PETITE);
+  bouton(d.label, d.x, 645, d.l, 55, ROUGE, FONT_PETITE, function () {
+    jouerClic();
+    if (d.suite === 'tribus') arreterVideo();   /* video_intro.stop() de pygame */
+    aller(d.suite);
+  });
+}
+
+function rendreFin(cle) {
+  fondNoir();
+  if (finAffichee) {
+    const d = FINS_DATA[cle];
+    boite(d.titre, d.texte, 100, 290, 1080, 265, ROUGE_CLAIR, FONT_PETITE);
+    const score = el('div');
+    score.style.position = 'absolute';
+    score.style.left = '100px'; score.style.top = '565px';
+    score.style.color = ROSE; score.style.fontSize = FONT_PETITE + 'px';
+    score.textContent = "Score : " + score_gaga + " | Chromatica est sauvée (ou presque) — passage conseillé sur ladygaga.com. Monsters Never Die !";
+    ui.appendChild(score);
+    bouton("QUITTER", 860, 610, 260, 55, ROUGE, FONT_PETITE, function () {
+      arreterMusique();
+      arreterVideo();
+      location.reload();
+    });
+  } else {
+    bouton("PASSER", 1080, 20, 170, 44, GRIS, FONT_PETITE, function () {
+      if (finTimer) { clearTimeout(finTimer); finTimer = null; }
+      afficherPanneauFin();
+    });
+  }
+}
+
+function validerPrenom(valeur) {
+  let v = valeur;
+  if (v === "") v = "LG6";
+  prenom = v;
+  nom_jeu = (prenom === "LG6") ? "LG6" : PRENOMS_PAR_TRIBU[tribu][Math.floor(Math.random() * PRENOMS_PAR_TRIBU[tribu].length)];
+  aller('identite');
+}
+
+function validerGenre(valeur) {
+  if (valeur !== "") {
+    genre = valeur;
+    renderScene();
+  }
+}
+
+/* ---------- Boucle de rendu principale ---------- */
+function renderScene() {
+  viderUI();
+
+  /* Animations canvas de secours + gestion vidéo (équivalent des blits pygame) */
+  if (scene === 'intro_1' || scene === 'intro_2' || scene === 'intro_3') {
+    fxStart('intro');
+  } else if (FINS[scene]) {
+    fxStart('fin');
+  } else {
+    fxStop();
+    if (videoEl.style.display === 'block') arreterVideo();
+  }
+
+  (SCENES[scene] || SCENES.menu)();
+  majHudCible();
+  appliquerMusique();
+}
+
+function majHudCible() {
+  const avecHud = ["ville", "vers_labo", "labo", "sujet", "vers_quarantaine", "quarantaine", "core", "gaga_ralliement", "final"];
+  majHud(avecHud.indexOf(scene) !== -1);
+}
+
+/* ---------- Démarrage ---------- */
+boutonPleinEcran();
+ajuster();
+renderScene();
+
+</script>
+</body>
+</html>
